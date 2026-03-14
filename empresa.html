@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel - Fluxus Tech</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: #fff; 
+            min-height: 100vh;
+        }
+        header { 
+            background: rgba(0,0,0,0.4); padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .logo { font-size: 2.5em; font-weight: bold; background: linear-gradient(45deg, #ff6b6b, #4ecdc4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        #userCpf { color: #4ecdc4; margin-top: 10px; font-size: 1.2em; }
+        .container { max-width: 1400px; margin: 40px auto; padding: 0 20px; }
+        .form-section, .table-section { background: rgba(255,255,255,0.05); padding: 30px; border-radius: 15px; margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.1); }
+        .form-row { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: end; margin-bottom: 20px; }
+        input { padding: 12px; border: none; border-radius: 8px; background: rgba(255,255,255,0.9); color: #333; font-size: 16px; flex: 1; }
+        .add-btn { background: #4ecdc4; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        th { background: rgba(78,205,196,0.2); color: #4ecdc4; font-weight: bold; }
+        .status-cell { display: flex; align-items: center; gap: 10px; }
+        .status-dot { width: 16px; height: 16px; border-radius: 50%; }
+        .status-verde { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+        .status-vermelho { background: #f44336; box-shadow: 0 0 16px #f44336; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.3);} }
+        .detalhes-btn { background: #45b7d1; color: white; padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        .detalhes-btn:hover { background: #2196f3; }
+        .delete-btn { color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        .delete-btn:hover { background: #d32f2f !important; }
+        .config-vuln-btn { color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        .config-vuln-btn:hover { background: #f57c00 !important; }
+        .logout-btn { background: #f44336; color: white; padding: 10px 20px; border: none; border-radius: 25px; cursor: pointer; float: right; }
+        @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } table { font-size: 14px; } th, td { padding: 10px 5px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">FLUXUS TECH - Painel Cibersegurança</div>
+        <div id="userCpf">Usuário: Carregando...</div>
+    </header>
+    <div class="container">
+        <button class="logout-btn" onclick="logout()">Sair</button>
+        
+        <div class="form-section">
+            <h2>🏢 Cadastrar Nova Empresa</h2>
+            <div class="form-row">
+                <input type="text" id="novaEmpresa" placeholder="Nome da Empresa" />
+                <button class="add-btn" onclick="cadastrarEmpresa()">Adicionar Empresa</button>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <h2>📊 Empresas Monitoradas (Tempo Real)</h2>
+            <table id="empresasTable">
+                <thead>
+                    <tr>
+                        <th>Nome da Empresa</th>
+                        <th>Status do Ataque</th>
+                        <th>Indicador</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="empresasTbody">
+                    <!-- Linhas geradas dinamicamente -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const userCpf = decodeURIComponent(urlParams.get('cpf') || 'Anônimo');
+        document.getElementById('userCpf').textContent = `Usuário logado: ${userCpf}`;
+
+        let empresas = JSON.parse(localStorage.getItem('empresasFluxus') || '[]');
+        let intervalId;
+
+        function salvarEmpresas() {
+            localStorage.setItem('empresasFluxus', JSON.stringify(empresas));
+        }
+
+        function atualizarTabela() {
+            // Ordena: atacadas primeiro
+            empresas.sort((a, b) => (b.ataqueAtivo ? 1 : 0) - (a.ataqueAtivo ? 1 : 0));
+            const tbody = document.getElementById('empresasTbody');
+            tbody.innerHTML = '';
+            empresas.forEach((empresa, index) => {
+                const estaAtacada = empresa.ataqueAtivo;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${empresa.nome}</strong></td>
+                    <td>${estaAtacada ? '⚠️ DDoS + SQL Injection' : '🛡️ Seguro'}</td>
+                    <td class="status-cell">
+                        <span class="status-dot ${estaAtacada ? 'status-vermelho' : 'status-verde'}"></span>
+                        ${estaAtacada ? 'ATACADA' : 'SEGURA'}
+                    </td>
+                    <td>
+                        <button class="detalhes-btn" onclick="abrirDetalhes(${index})">Detalhes</button>
+                        <button class="config-vuln-btn" onclick="configurarVulns(${index})" style="background: #ff9800; margin-left: 10px; padding: 8px 16px;">⚙️ Vulns</button>
+                        <button class="delete-btn" onclick="deletarEmpresa(${index})" style="background: #f44336; margin-left: 5px; padding: 8px 16px;">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function cadastrarEmpresa() {
+            const nome = document.getElementById('novaEmpresa').value.trim();
+            if (!nome) return alert('Digite o nome da empresa!');
+            empresas.push({
+                id: Date.now(),
+                nome,
+                ataqueAtivo: false,
+                timestamp: new Date().toISOString()
+            });
+            salvarEmpresas();
+            atualizarTabela();
+            document.getElementById('novaEmpresa').value = '';
+        }
+
+        function deletarEmpresa(index) {
+            if (confirm(`Deletar ${empresas[index].nome}?`)) {
+                empresas.splice(index, 1);
+                salvarEmpresas();
+                atualizarTabela();
+            }
+        }
+
+        function abrirDetalhes(index) {
+            const empresa = empresas[index];
+            window.open(`detalhes.html?id=${empresa.id}&nome=${encodeURIComponent(empresa.nome)}`, '_blank');
+        }
+
+        function configurarVulns(index) {
+            const empresa = empresas[index];
+            window.open(`cadastro-vulnerabilidades.html?empresaId=${empresa.id}&nome=${encodeURIComponent(empresa.nome)}`, '_blank');
+        }
+
+        function atualizarRealTime() {
+            if (intervalId) clearInterval(intervalId);
+            intervalId = setInterval(() => {
+                empresas.forEach(empresa => {
+                    empresa.ataqueAtivo = Math.random() < 0.35; // 35% chance de "ataque"
+                });
+                salvarEmpresas();
+                atualizarTabela();
+            }, 4000); // Update a cada 4s
+        }
+
+        function logout() {
+            if (confirm('Sair do painel?')) window.location.href = 'index.html';
+        }
+
+        // Init
+        atualizarTabela();
+        atualizarRealTime();
+    </script>
+</body>
+</html>
+

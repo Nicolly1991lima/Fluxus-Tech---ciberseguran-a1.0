@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes - Fluxus Tech</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: #fff; 
+            min-height: 100vh;
+        }
+        header { 
+            background: rgba(0,0,0,0.4); padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .logo { font-size: 2.5em; font-weight: bold; background: linear-gradient(45deg, #ff6b6b, #4ecdc4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        #empresaNome { color: #4ecdc4; margin-top: 10px; font-size: 1.5em; }
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .back-btn { background: #4ecdc4; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-bottom: 20px; }
+        .section { background: rgba(255,255,255,0.05); padding: 30px; border-radius: 15px; margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.1); }
+        .section h2 { color: #4ecdc4; margin-bottom: 20px; }
+        .assets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .asset { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; position: relative; }
+        .asset h4 { margin-bottom: 10px; }
+        .status-indicator { width: 20px; height: 20px; border-radius: 50%; display: inline-block; margin-left: 10px; }
+        .status-verde { background: #4caf50; box-shadow: 0 0 10px #4caf50; }
+        .status-vermelho { background: #f44336; box-shadow: 0 0 20px #f44336; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .ataques-lista { margin-top: 10px; }
+        .ataque { background: rgba(244,67,54,0.3); padding: 10px; border-radius: 5px; margin: 5px 0; font-weight: bold; }
+        .seguro { background: rgba(76,175,80,0.3); color: #4caf50; }
+        .fix-btn { background: #ff9800; color: white; padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; transition: background 0.3s; }
+        .fix-btn:hover { background: #f57c00; }
+        footer { text-align: center; padding: 20px; background: rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">FLUXUS TECH - Cibersegurança</div>
+        <div id="empresaNome"></div>
+    </header>
+    <div class="container">
+        <button class="back-btn" onclick="history.back()">← Voltar ao Painel</button>
+        <div class="section">
+            <h2>🔍 Vulnerabilidades &amp; Ataques em Tempo Real</h2>
+            <p>Monitoramento ao vivo dos pontos vulneráveis da empresa.</p>
+        </div>
+        <div class="section">
+            <div class="assets-grid" id="assetsGrid">
+                <!-- Assets gerados dinamicamente -->
+            </div>
+        </div>
+    </div>
+    <footer>&copy; 2024 Fluxus Tech | Monitoramento em Tempo Real</footer>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const empresaId = urlParams.get('id') || 'default';
+        const nomeEmpresa = decodeURIComponent(urlParams.get('nome') || 'Empresa Desconhecida');
+        document.getElementById('empresaNome').textContent = nomeEmpresa;
+
+        const assets = [
+            { id: 'servidor-web', nome: 'Servidor Web', tipo: 'HTTP/HTTPS' },
+            { id: 'email-servidor', nome: 'Servidor Email', tipo: 'SMTP/IMAP' },
+            { id: 'database', nome: 'Banco de Dados', tipo: 'SQL/NoSQL' },
+            { id: 'api-endpoints', nome: 'APIs', tipo: 'REST/GraphQL' },
+            { id: 'firewall', nome: 'Firewall', tipo: 'Rede' },
+            { id: 'app-mobile', nome: 'App Mobile', tipo: 'Android/iOS' }
+        ];
+
+        let ataquesAtivos = {}; // {assetId: true/false}
+
+        function atualizarAsset(asset) {
+            const div = document.getElementById(`asset-${asset.id}`);
+            const estaAtacado = ataquesAtivos[asset.id] || false;
+            const statusClass = estaAtacado ? 'status-vermelho' : 'status-verde';
+            const textoStatus = estaAtacado ? `ATACADO: DDoS/Brute Force` : 'Seguro';
+            
+            if (estaAtacado) {
+                div.innerHTML = `
+                    <h4>${asset.nome} <span class="status-indicator ${statusClass}"></span></h4>
+                    <p><strong>Tipo:</strong> ${asset.tipo}</p>
+                    <p class="ataque">🚨 ATACADO: DDoS/Brute Force detectado!</p>
+                    <button class="fix-btn" onclick="corrigirVulnerabilidade('${asset.id}')">🛠️ Corrigir Vulnerabilidade</button>
+                `;
+            } else {
+                div.style.display = 'none'; // Esconde segura
+            }
+        }
+
+        window.corrigirVulnerabilidade = function(assetId) {
+            alert(`Corrigindo vulnerabilidade no ${assetId}... (Simulado)\nStatus alterado para seguro temporariamente!`);
+            ataquesAtivos[assetId] = false;
+            atualizarAsset(assets.find(a => a.id === assetId));
+        };
+
+        function init() {
+            const grid = document.getElementById('assetsGrid');
+            // Só mostra grid se há ataques
+            setInterval(() => {
+                let temAtaques = false;
+                assets.forEach(asset => {
+                    ataquesAtivos[asset.id] = Math.random() < 0.3;
+                    if (ataquesAtivos[asset.id]) temAtaques = true;
+                });
+                if (temAtaques) {
+                    grid.innerHTML = '';
+                    assets.forEach(asset => {
+                        if (ataquesAtivos[asset.id]) {
+                            const div = document.createElement('div');
+                            div.id = `asset-${asset.id}`;
+                            div.className = 'asset';
+                            grid.appendChild(div);
+                            atualizarAsset(asset);
+                        }
+                    });
+                } else {
+                    grid.innerHTML = '<p style="text-align:center;opacity:0.7;">✅ Nenhum ataque ativo no momento.</p>';
+                }
+            }, 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
+
